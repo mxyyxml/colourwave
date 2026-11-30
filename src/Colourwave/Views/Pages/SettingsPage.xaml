@@ -57,7 +57,7 @@
                             </StackPanel>
                         </Border>
                         <StackPanel Margin="0,0,16,0"><TextBlock Text="Saturation &amp; vibrance engine" FontWeight="SemiBold"/>
-                            <TextBlock Style="{StaticResource Caption}" Text="GPU driver: NVIDIA Digital Vibrance, per display, works in exclusive fullscreen. Windows matrix: any GPU, applies to all displays, borderless/windowed games."/></StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="GPU driver: NVIDIA Digital Vibrance or AMD saturation, per display, works in exclusive fullscreen. Windows matrix: any GPU, all displays at once, borderless/windowed games only."/></StackPanel>
                     </DockPanel>
                     <Border Style="{StaticResource Divider}"/>
                     <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.RestoreOnExit}"><StackPanel><TextBlock Text="Restore original colours on exit" FontWeight="SemiBold"/><TextBlock Text="Recommended. When off, your last colours stay on screen after exiting." Style="{StaticResource Caption}"/></StackPanel></CheckBox>

@@ -31,6 +31,11 @@ public sealed partial class MainViewModel : Observable
     readonly DispatcherTimer _commitTimer = new() { Interval = TimeSpan.FromMilliseconds(350) };
     readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly DispatcherTimer _enforceTimer = new();
+    readonly DispatcherTimer _fullscreenTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    IntPtr _lastForeground;
+    bool _fullscreen;
+    DateTime _lastForcedPush;
+    readonly List<DateTime> _burst = new();
     readonly HashSet<DisplayViewModel> _dirty = new();
     double? _nextTransition;
     bool _loaded;
@@ -52,6 +57,7 @@ public sealed partial class MainViewModel : Observable
         _commitTimer.Tick += (_, _) => CommitDirty();
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); SaveAll(); };
         _enforceTimer.Tick += (_, _) => { if (Engine.Enforce() > 0) RefreshStatuses(); };
+        _fullscreenTimer.Tick += (_, _) => FullscreenGuard();
         Engine.GammaProblem += OnGammaProblem;
         CreateCommands();
         CreateLibraryCommands();
@@ -306,7 +312,7 @@ public sealed partial class MainViewModel : Observable
 
     public string StatusLine =>
         !GlobalEnabled ? "Adjustments off" : _holding || CompareMode == "Original" ? "Showing original colours"
-        : CompareMode == "Previous" ? "Showing previous profile" : $"Live on {DisplayCount} display{(DisplayCount == 1 ? "" : "s")}";
+        : CompareMode == "Previous" ? "Showing previous profile" : _fullscreen ? "Fullscreen game · holding colours" : $"Live on {DisplayCount} display{(DisplayCount == 1 ? "" : "s")}";
 
     public RelayCommand Undo { get; private set; } = null!;
     public RelayCommand Redo { get; private set; } = null!;
@@ -421,7 +427,7 @@ public sealed partial class MainViewModel : Observable
     // ── Shutdown ───────────────────────────────────────────────
     public void Shutdown()
     {
-        _commitTimer.Stop(); _saveTimer.Stop(); _enforceTimer.Stop(); _holdTimer.Stop(); _updateTimer.Stop();
+        _commitTimer.Stop(); _saveTimer.Stop(); _enforceTimer.Stop(); _fullscreenTimer.Stop(); _holdTimer.Stop(); _updateTimer.Stop();
         CancelPreview();
         CommitDirty();
         SaveAll();
@@ -435,7 +441,42 @@ public sealed partial class MainViewModel : Observable
     void ApplyEnforceInterval()
     {
         _enforceTimer.Stop();
-        if (Settings.EnforceSeconds > 0) { _enforceTimer.Interval = TimeSpan.FromSeconds(Settings.EnforceSeconds); _enforceTimer.Start(); }
+        _fullscreenTimer.Stop();
+        if (Settings.EnforceSeconds > 0)
+        {
+            _enforceTimer.Interval = TimeSpan.FromSeconds(Settings.EnforceSeconds); _enforceTimer.Start();
+            _fullscreenTimer.Start();
+        }
+    }
+
+    public bool FullscreenActive => _fullscreen;
+
+    /// <summary>
+    /// Exclusive-fullscreen games reset gamma when they create their swapchain, change mode or regain focus,
+    /// often through DXGI in a way GetDeviceGammaRamp does not report. So: on every focus change re-push a few
+    /// times over the next seconds, and while a fullscreen app is in front re-push periodically. Pushing an
+    /// identical ramp is invisible and cheap.
+    /// </summary>
+    void FullscreenGuard()
+    {
+        var fg = Native.Win32.GetForegroundWindow();
+        bool fs = Native.Win32.FullscreenAppInForeground();
+        var now = DateTime.UtcNow;
+        if (fg != _lastForeground || fs != _fullscreen)
+        {
+            _lastForeground = fg;
+            if (fs != _fullscreen) { _fullscreen = fs; Raise(nameof(FullscreenActive)); Raise(nameof(StatusLine)); }
+            _burst.Clear();
+            foreach (var ms in new[] { 300, 1500, 4000, 8000 }) _burst.Add(now.AddMilliseconds(ms));
+        }
+        bool due = _burst.RemoveAll(t => t <= now) > 0;
+        if (due) Engine.InvalidateDriverCache(); // driver saturation can be reset by a mode switch too
+        if (due || fs && now - _lastForcedPush > TimeSpan.FromSeconds(1.5))
+        {
+            _lastForcedPush = now;
+            Engine.ForceReapply();
+            if (due) ApplySaturation();
+        }
     }
 
     /// <summary>After sleep/resume, unlock or a display change Windows may reset ramps.</summary>

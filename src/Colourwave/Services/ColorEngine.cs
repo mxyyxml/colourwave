@@ -45,11 +45,13 @@ public sealed class ColorEngine : IDisposable
     readonly Recovery _recovery;
     readonly bool _trustStored;
     readonly DispatcherTimer _timer;
-    readonly NvApi? _nv;
+    readonly List<IDriverSaturation> _drivers = new();
+    readonly Dictionary<string, IDriverSaturation> _driverFor = new(StringComparer.OrdinalIgnoreCase);
     bool _magReady, _magTried, _matrixActive;
     AppSettings _settings;
 
-    public bool HasNvidia => _nv != null;
+    /// <summary>Name of the driver saturation path in use, or null when only the Windows matrix is available.</summary>
+    public string? DriverName => _driverFor.Values.FirstOrDefault()?.Name ?? _drivers.FirstOrDefault()?.Name;
     public bool MatrixAvailable { get { EnsureMag(); return _magReady; } }
     /// <summary>Raised when Windows refuses a ramp (Limited = applied at reduced strength).</summary>
     public event Action<string, GammaStatus>? GammaProblem;
@@ -65,7 +67,8 @@ public sealed class ColorEngine : IDisposable
         _trustStored = rec != null && (!rec.CleanExit || rec.LeftAdjusted);
         if (!_trustStored) { _recovery.Ramps.Clear(); _recovery.Dvc.Clear(); }
         _recovery.CleanExit = false; _recovery.LeftAdjusted = false;
-        _nv = NvApi.TryCreate();
+        if (NvApi.TryCreate() is { } nv) _drivers.Add(nv);
+        if (AdlApi.TryCreate() is { } adl) _drivers.Add(adl);
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
         _timer.Tick += (_, _) => Step();
     }
@@ -102,9 +105,19 @@ public sealed class ColorEngine : IDisposable
             slot.Current = slot.Original;
             _slots[gdi] = slot;
 
-            if (_nv != null && !_recovery.Dvc.ContainsKey(gdi))
+        }
+        foreach (var adl in _drivers.OfType<AdlApi>()) { try { adl.Refresh(); } catch { } }
+        _driverFor.Clear();
+        foreach (var gdi in active)
+        {
+            foreach (var drv in _drivers)
             {
-                try { var dvc = _nv.GetDvc(gdi); if (dvc != null) _recovery.Dvc[gdi] = dvc.Value.Current; } catch { }
+                int? level = null;
+                try { level = drv.GetLevel(gdi); } catch { }
+                if (level == null) continue;
+                _driverFor[gdi] = drv;
+                _recovery.Dvc.TryAdd(gdi, level.Value); // the user's own level, restored on exit
+                break;
             }
         }
         SaveRecovery();
@@ -112,7 +125,6 @@ public sealed class ColorEngine : IDisposable
 
     public GammaStatus Status(string gdi) => _slots.TryGetValue(gdi, out var s) ? s.Status : GammaStatus.Inactive;
     public string SaturationBackend(string gdi) => _satBackend.TryGetValue(gdi, out var b) ? b : "Not in use";
-    public bool IsNvidia(string gdi) => _recovery.Dvc.ContainsKey(gdi);
 
     /// <summary>Set a display's target. <paramref name="s"/> = null shows the original (unadjusted) output.</summary>
     public void Apply(string gdi, ColorSettings? s, double transitionMs)
@@ -202,6 +214,14 @@ public sealed class ColorEngine : IDisposable
         return fixedCount;
     }
 
+    /// <summary>Re-send the current ramps unconditionally. Exclusive-fullscreen games reset gamma through DXGI,
+    /// which GetDeviceGammaRamp does not always report, so comparing is not enough there.</summary>
+    public void ForceReapply()
+    {
+        foreach (var slot in _slots.Values.Where(s => s.Touched && !s.Animating && s.Hdc != IntPtr.Zero))
+            Win32.SetDeviceGammaRamp(slot.Hdc, ColorMath.ToWords(slot.Current));
+    }
+
     /// <summary>Force every touched display to be re-pushed (after resume, unlock or display change).</summary>
     public void ReapplyAll()
     {
@@ -221,21 +241,21 @@ public sealed class ColorEngine : IDisposable
 
         foreach (var (gdi, factor) in displays)
         {
-            bool onNv = _nv != null && _recovery.Dvc.TryGetValue(gdi, out _);
-            bool driverOk = onNv && pref is Core.SaturationBackend.Auto or Core.SaturationBackend.Driver;
-            if (pref == Core.SaturationBackend.Off) { if (onNv) ResetDvc(gdi); continue; }
+            var drv = _driverFor.GetValueOrDefault(gdi);
+            if (pref == Core.SaturationBackend.Off) { ResetDriver(gdi); continue; }
 
-            if (driverOk && (factor >= 1 || pref == Core.SaturationBackend.Driver))
+            bool useDriver = drv != null && pref != Core.SaturationBackend.WindowsMatrix
+                && (factor >= 1 || drv.CanDesaturate || pref == Core.SaturationBackend.Driver);
+            if (useDriver)
             {
-                var orig = _recovery.Dvc[gdi];
-                var info = SafeGetDvc(gdi);
-                int max = info?.Max ?? 63;
-                int level = factor <= 1 ? orig : (int)Math.Round(orig + Math.Min(1, factor - 1) * (max - orig));
-                bool ok = _lastDvc.TryGetValue(gdi, out var last) && last == level;
-                if (!ok) { try { ok = _nv!.SetDvc(gdi, level); } catch { } if (ok) _lastDvc[gdi] = level; }
-                if (ok) { _satBackend[gdi] = "NVIDIA Digital Vibrance"; if (factor >= 1) continue; }
+                int level = drv!.LevelFor(gdi, factor, _recovery.Dvc[gdi]);
+                if (SetDriver(gdi, drv, level))
+                {
+                    _satBackend[gdi] = drv.Name;
+                    if (factor >= 1 || drv.CanDesaturate) continue;
+                }
             }
-            else if (onNv) ResetDvc(gdi);
+            else ResetDriver(gdi);
 
             if (Math.Abs(factor - 1) > 0.001 && pref != Core.SaturationBackend.Driver)
             {
@@ -250,14 +270,22 @@ public sealed class ColorEngine : IDisposable
                 _satBackend[k] = "Unavailable";
     }
 
-    (int Current, int Min, int Max)? SafeGetDvc(string gdi) { try { return _nv?.GetDvc(gdi); } catch { return null; } }
-
-    void ResetDvc(string gdi)
+    bool SetDriver(string gdi, IDriverSaturation drv, int level)
     {
-        if (_nv == null || !_recovery.Dvc.TryGetValue(gdi, out var orig)) return;
-        if (_lastDvc.TryGetValue(gdi, out var last) && last == orig) return;
-        try { if (SafeGetDvc(gdi)?.Current != orig) _nv.SetDvc(gdi, orig); _lastDvc[gdi] = orig; } catch { }
+        if (_lastDvc.TryGetValue(gdi, out var last) && last == level) return true;
+        bool ok = false;
+        try { ok = drv.SetLevel(gdi, level); } catch { }
+        if (ok) _lastDvc[gdi] = level;
+        return ok;
     }
+
+    void ResetDriver(string gdi)
+    {
+        if (_driverFor.TryGetValue(gdi, out var drv) && _recovery.Dvc.TryGetValue(gdi, out var orig)) SetDriver(gdi, drv, orig);
+    }
+
+    /// <summary>Forget cached driver levels so the next ApplySaturation re-sends them (a game or mode switch may have reset them).</summary>
+    public void InvalidateDriverCache() => _lastDvc.Clear();
 
     void EnsureMag()
     {
@@ -287,7 +315,8 @@ public sealed class ColorEngine : IDisposable
                     Win32.SetDeviceGammaRamp(slot.Hdc, ColorMath.ToWords(ColorMath.Identity()));
                 slot.Current = slot.Original; slot.To = slot.Original; slot.Readback = Read(slot);
             }
-            foreach (var gdi in _recovery.Dvc.Keys.ToList()) ResetDvc(gdi);
+            _lastDvc.Clear();
+            foreach (var gdi in _recovery.Dvc.Keys.ToList()) ResetDriver(gdi);
             SetMatrix(null);
         }
     }

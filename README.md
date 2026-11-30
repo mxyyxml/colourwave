@@ -7,7 +7,7 @@ Per-display colour tuning for Windows 10 and 11, aimed at gaming. It adjusts bri
 | What | How |
 |---|---|
 | Tone, white point, RGB, levels, balance, curves | GDI hardware gamma ramp (`SetDeviceGammaRamp`), one per display, with smooth transitions |
-| Saturation / vibrance | NVIDIA Digital Vibrance through the public NVAPI driver library (per display, works in exclusive fullscreen). On other GPUs it falls back to the Windows Magnification full-screen colour matrix |
+| Saturation / vibrance | GPU driver: NVIDIA Digital Vibrance (NVAPI) or AMD display saturation (ADL). Per display, works in exclusive fullscreen. Otherwise the Windows Magnification colour matrix |
 | Hotkeys | `RegisterHotKey` (no keyboard hooks) |
 | Game profiles | Polls process names (or the foreground process). Game processes are never opened |
 
@@ -58,7 +58,14 @@ ISCC installer/Colourwave.iss                         # optional installer (Inno
 - `src/Colourwave/Services`: display detection, colour engine, hotkeys, game watcher, tray, Windows integration.
 - `src/Colourwave/ViewModels`, `Views`, `Controls`, `Themes`: the WPF UI. Custom controls are the curve editor, ramp preview and hotkey box.
 
+## Exclusive fullscreen
+- **Tone adjustments:** the gamma ramp is applied by the GPU after the game's own output, so it reaches exclusive fullscreen.
+  - Games often reset gamma when they start, change resolution or regain focus.
+  - On every focus change, Colourwave re-applies at 0.3, 1.5, 4 and 8 seconds.
+  - While a fullscreen app is in front, it also re-applies every 1.5 seconds. Detection uses `SHQueryUserNotificationState`.
+- **Saturation:** the NVIDIA and AMD driver paths work in exclusive fullscreen and are re-sent after focus changes.
+- **On-screen overlay:** suppressed while a fullscreen app is in front, because a topmost window can knock a game out of exclusive mode.
+
 ## Limits
 - With HDR on, Windows ignores gamma ramps. Saturation still works.
-- The Windows colour matrix fallback applies to all displays at once. It affects borderless and windowed games, not exclusive fullscreen.
-- AMD and Intel driver saturation APIs are not used. Those GPUs use the Windows matrix.
+- On Intel and other GPUs, saturation falls back to the Windows colour matrix. It applies to all displays at once and does not reach exclusive fullscreen; use borderless there.

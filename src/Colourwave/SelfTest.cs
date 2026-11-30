@@ -53,7 +53,7 @@ internal static class SelfTest
             window.Width = 1320; window.Height = 860;
             await Task.Delay(800);
 
-            log.Add($"INFO displays={vm.Displays.Count} active={vm.ActiveDisplays.Count} nvidia={engine.HasNvidia} matrix={engine.MatrixAvailable}");
+            log.Add($"INFO displays={vm.Displays.Count} active={vm.ActiveDisplays.Count} driver={engine.DriverName ?? "none"} matrix={engine.MatrixAvailable}");
             foreach (var d in vm.Displays)
                 log.Add($"INFO display '{d.Name}' {d.Info.GdiName} {d.Info.Resolution} {d.Info.Refresh} primary={d.Info.IsPrimary} active={d.Info.IsActive} hdr={d.Info.HdrEnabled} gamma='{d.GammaStatus}' sat='{d.SaturationBackend}'");
             Check(vm.Presets.Count >= 30, $"preset library loaded ({vm.Presets.Count})");

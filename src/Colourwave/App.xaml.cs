@@ -131,6 +131,8 @@ public partial class App : Application
     {
         if (Vm?.Settings.ShowNotifications != true) return;
         if (_window is { IsActive: true }) { Vm.Notify(title, detail); return; }
+        // A topmost window over an exclusive-fullscreen game can knock it out of exclusive mode: stay silent.
+        if (Native.Win32.FullscreenAppInForeground()) return;
         _osd ??= new OsdWindow();
         _osd.Show(title, detail, level);
     }

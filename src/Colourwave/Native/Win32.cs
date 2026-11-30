@@ -124,6 +124,16 @@ internal static class Win32
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
+    // ── Fullscreen detection (same signal Windows uses to hold back notifications) ──
+    public const int QUNS_BUSY = 2, QUNS_RUNNING_D3D_FULL_SCREEN = 3, QUNS_PRESENTATION_MODE = 4;
+    [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int state);
+
+    public static bool FullscreenAppInForeground()
+    {
+        try { return SHQueryUserNotificationState(out var s) == 0 && s is QUNS_BUSY or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE; }
+        catch { return false; }
+    }
+
     // ── Magnification API full-screen colour matrix (Windows 8+) ─
     [StructLayout(LayoutKind.Sequential)]
     public struct MAGCOLOREFFECT { [MarshalAs(UnmanagedType.ByValArray, SizeConst = 25)] public float[] transform; }

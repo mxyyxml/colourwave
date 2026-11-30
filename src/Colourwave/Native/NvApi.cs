@@ -7,8 +7,20 @@ namespace Colourwave.Native;
 /// mechanism the NVIDIA Control Panel uses. Driver-level and per-display, works in exclusive
 /// fullscreen, and touches no game process.
 /// </summary>
-internal sealed class NvApi
+internal sealed class NvApi : IDriverSaturation
 {
+    public string Name => "NVIDIA Digital Vibrance";
+    public bool CanDesaturate => false;
+    public int? GetLevel(string gdi) => GetDvc(gdi)?.Current;
+    public bool SetLevel(string gdi, int level) => SetDvc(gdi, level);
+
+    public int LevelFor(string gdi, double factor, int original)
+    {
+        if (factor <= 1) return original;
+        int max = GetDvc(gdi)?.Max ?? 63;
+        return (int)Math.Round(original + Math.Min(1, factor - 1) * (max - original));
+    }
+
     [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
     static extern IntPtr QueryInterface(uint id);
 

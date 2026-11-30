@@ -41,7 +41,7 @@
                     <StackPanel>
                         <TextBlock Text="&#xE790;" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="20" Foreground="{DynamicResource AccentTextBrush}"/>
                         <TextBlock Text="Driver vibrance" Style="{StaticResource H3}" Margin="0,12,0,6"/>
-                        <TextBlock Style="{StaticResource Body}" FontSize="12" Text="Saturation and vibrance use NVIDIA Digital Vibrance through the public NVAPI driver interface when available, or the Windows full-screen colour matrix on other GPUs."/>
+                        <TextBlock Style="{StaticResource Body}" FontSize="12" Text="Saturation and vibrance use the GPU driver (NVIDIA Digital Vibrance via NVAPI, AMD saturation via ADL), which also works in exclusive fullscreen, or the Windows colour matrix on other GPUs."/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
@@ -56,6 +56,7 @@
             <TextBlock Text="GOOD TO KNOW" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="Exclusive fullscreen: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Tone adjustments and GPU-driver saturation apply in exclusive fullscreen. Colourwave re-applies them whenever a game takes focus or resets gamma, and hides its on-screen overlay so the game keeps exclusive mode."/></TextBlock>
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="HDR: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Windows ignores gamma ramps while HDR is on. Turn HDR off for tone adjustments; saturation still works."/></TextBlock>
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="Strong adjustments: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Windows limits gamma ramp strength by default. If an adjustment looks weaker than expected, unlock the extended range in Settings."/></TextBlock>
                     <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="Games that set their own gamma: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Colourwave detects the reset and re-applies your colours automatically (Settings › Keep adjustments applied)."/></TextBlock>

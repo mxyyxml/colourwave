@@ -82,7 +82,7 @@ public sealed partial class MainViewModel
     public static string[] AccentOptions { get; } = { "#7B83FF", "#3DD6F5", "#34D399", "#F5B83D", "#F2668B", "#A78BFA", "#60A5FA", "#F97362" };
     public static string Version => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
     public bool GammaUnlocked => WindowsIntegration.IsGammaRangeUnlocked();
-    public bool HasNvidia => Engine.HasNvidia;
+    public string SaturationPath => Engine.DriverName ?? "Windows matrix";
     public bool MatrixAvailable => Engine.MatrixAvailable;
     public string StorageFolderText => _storage.DataFolder(Settings);
     public string? UpdateTag { get; private set; }

@@ -112,8 +112,7 @@
                             <TextBlock Text="Saturation engine" Foreground="{StaticResource Text2}"/>
                         </DockPanel>
                         <DockPanel Margin="0,6">
-                            <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="NVIDIA driver" Visibility="{Binding HasNvidia, Converter={StaticResource BoolVis}}"/>
-                            <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="Windows matrix" Visibility="{Binding HasNvidia, Converter={StaticResource InvBoolVis}}"/>
+                            <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding SaturationPath}" TextTrimming="CharacterEllipsis" MaxWidth="180"/>
                             <TextBlock Text="Vibrance path" Foreground="{StaticResource Text2}"/>
                         </DockPanel>
                         <DockPanel Margin="0,6">
