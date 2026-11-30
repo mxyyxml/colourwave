@@ -41,8 +41,12 @@ public sealed class Storage
         WriteAtomic(path, Json.Serialize(new ProfilePack { Profiles = profiles.ToList() }));
 
     /// <summary>Reads a pack, a bare list or a single profile. Returned profiles get fresh ids and are never built-in.</summary>
+    public const long MaxImportBytes = 5 * 1024 * 1024;
+
     public static List<ColorProfile> Import(string path)
     {
+        // Untrusted input: cap size and count, and strip anything that could act on the system (hotkeys).
+        if (new FileInfo(path).Length > MaxImportBytes) throw new InvalidDataException("The file is too large to be a Colourwave profile pack.");
         var text = File.ReadAllText(path);
         List<ColorProfile>? list = null;
         var trimmed = text.TrimStart();
@@ -50,6 +54,7 @@ public sealed class Storage
         else if (text.Contains("\"profiles\"", StringComparison.OrdinalIgnoreCase)) list = Json.Deserialize<ProfilePack>(text)?.Profiles;
         else { var one = Json.Deserialize<ColorProfile>(text); if (one != null) list = new() { one }; }
         if (list == null || list.Count == 0) throw new InvalidDataException("The file does not contain any Colourwave profiles.");
+        if (list.Count > 500) throw new InvalidDataException("The file contains too many profiles.");
         foreach (var p in list)
         {
             p.Id = Guid.NewGuid().ToString("N");
@@ -70,12 +75,17 @@ public sealed class Storage
             foreach (var c in new[] { p.Settings.Curves.Master, p.Settings.Curves.Red, p.Settings.Curves.Green, p.Settings.Curves.Blue })
                 c?.Normalize();
             p.Settings.Curves.Master ??= new(); p.Settings.Curves.Red ??= new(); p.Settings.Curves.Green ??= new(); p.Settings.Curves.Blue ??= new();
-            p.Name = string.IsNullOrWhiteSpace(p.Name) ? "Untitled" : p.Name.Trim();
-            p.Description ??= "";
-            p.Category = string.IsNullOrWhiteSpace(p.Category) ? "Custom" : p.Category;
+            p.Name = Clip(string.IsNullOrWhiteSpace(p.Name) ? "Untitled" : p.Name.Trim(), 80);
+            p.Description = Clip(p.Description ?? "", 500);
+            p.Category = Clip(string.IsNullOrWhiteSpace(p.Category) ? "Custom" : p.Category.Trim(), 40);
+            p.GameExe = string.IsNullOrWhiteSpace(p.GameExe) ? null : Clip(Path.GetFileName(p.GameExe.Trim()), 260);
+            foreach (var c in new[] { p.Settings.Curves.Master, p.Settings.Curves.Red, p.Settings.Curves.Green, p.Settings.Curves.Blue })
+                if (c.Points.Count > 32) c.Points = c.Points.Take(32).ToList();
         }
         return list;
     }
+
+    static string Clip(string s, int max) => s.Length > max ? s[..max] : s;
 
     T? Load<T>(string path) where T : class
     {

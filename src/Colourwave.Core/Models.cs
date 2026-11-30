@@ -73,6 +73,9 @@ public sealed class AppSettings
     public bool RestoreOnExit { get; set; } = true;
     public bool PreserveCalibration { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
+    /// <summary>Download and verify updates in the background; install when the app exits.</summary>
+    public bool AutoUpdate { get; set; } = true;
+    public double[]? WindowBounds { get; set; }
     public bool ShowNotifications { get; set; } = true;
     public string? DefaultDisplay { get; set; }
     public string? StorageFolder { get; set; }

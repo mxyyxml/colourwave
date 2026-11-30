@@ -67,7 +67,7 @@ public sealed partial class MainViewModel : Observable
         ApplyEnforceInterval();
         InitAutomation();
         ShowOnboarding = !Settings.FirstRunDone;
-        if (Settings.CheckForUpdates) _ = CheckUpdatesAsync(silent: true);
+        StartUpdateChecks();
     }
 
     // ── Navigation ─────────────────────────────────────────────
@@ -421,7 +421,7 @@ public sealed partial class MainViewModel : Observable
     // ── Shutdown ───────────────────────────────────────────────
     public void Shutdown()
     {
-        _commitTimer.Stop(); _saveTimer.Stop(); _enforceTimer.Stop(); _holdTimer.Stop();
+        _commitTimer.Stop(); _saveTimer.Stop(); _enforceTimer.Stop(); _holdTimer.Stop(); _updateTimer.Stop();
         CancelPreview();
         CommitDirty();
         SaveAll();
@@ -429,6 +429,7 @@ public sealed partial class MainViewModel : Observable
         if (Settings.RestoreOnExit) Engine.RestoreAll();
         Engine.MarkClean(leftAdjusted: !Settings.RestoreOnExit);
         Engine.Dispose();
+        HandOffUpdate(force: _installRequested);
     }
 
     void ApplyEnforceInterval()

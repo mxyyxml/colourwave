@@ -35,6 +35,23 @@ ISCC installer/Colourwave.iss                         # optional installer (Inno
 
 `Colourwave.exe --selftest <dir>` runs the real app against an isolated config folder. It opens every page, exercises the engine and the library, fails on any binding error, and writes screenshots. CI runs it on `windows-latest` (`.github/workflows/build.yml`), and the exe, installer and screenshots are uploaded as artifacts.
 
+## Updates
+- On start and every 6 hours, the app checks the latest GitHub release.
+- An update is accepted only if all of these hold:
+  - it is newer and not a pre-release;
+  - every download URL is HTTPS on a GitHub host, including after redirects;
+  - the release includes `SHA256SUMS.txt`;
+  - the installer's SHA-256 matches that file.
+- A verified update installs silently when Colourwave exits, or immediately with **Restart & update**. Turn off *Install updates automatically* to be asked first.
+- To publish a release, push a tag (`git tag v1.1.0 && git push origin v1.1.0`). CI then tests, self-tests, builds the installer and portable exe, and writes `SHA256SUMS.txt`.
+
+## Security
+- No admin rights, no hooks, no injection.
+- Native DLLs load only from System32.
+- `reg.exe` and PowerShell are launched by full System32 path.
+- Links open only if they are `https` or an existing folder.
+- Imported profile packs are size-, count- and length-limited; hotkeys are stripped and game paths reduced to file names.
+
 ## Layout
 - `src/Colourwave.Core`: pure logic, unit-tested: parameters, colour math/LUT builder, curves, presets, models, storage, undo history.
 - `src/Colourwave/Native`: Win32, DisplayConfig, Magnification and NVAPI interop.

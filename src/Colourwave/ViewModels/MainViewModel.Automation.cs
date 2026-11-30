@@ -68,6 +68,8 @@ public sealed partial class MainViewModel
     public RelayCommand OpenStorageFolder { get; private set; } = null!;
     public RelayCommand UnlockGammaRange { get; private set; } = null!;
     public RelayCommand CheckUpdatesNow { get; private set; } = null!;
+    public RelayCommand InstallUpdate { get; private set; } = null!;
+    bool _installRequested;
     public RelayCommand ResetAppSettings { get; private set; } = null!;
     public RelayCommand FactoryReset { get; private set; } = null!;
     public RelayCommand OnboardingNext { get; private set; } = null!;
@@ -145,6 +147,7 @@ public sealed partial class MainViewModel
             Raise(nameof(GammaUnlocked));
         });
         CheckUpdatesNow = new RelayCommand(() => _ = CheckUpdatesAsync(silent: false));
+        InstallUpdate = new RelayCommand(() => { _installRequested = true; InstallUpdateNow(); }, () => UpdateReady);
         ResetAppSettings = new RelayCommand(() =>
         {
             if (!Dialogs.Confirm("Reset all settings?", "Preferences, hotkeys and automation return to defaults. Your profiles and presets are kept.", "Reset settings", danger: true)) return;
@@ -377,13 +380,82 @@ public sealed partial class MainViewModel
         Notify("Storage location changed", folder, ToastKind.Success);
     }
 
+    readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(6) };
+    string? _stagedInstaller;
+    bool _updating;
+    string _updateStatus = "Not checked yet";
+    public string UpdateStatus { get => _updateStatus; private set => Set(ref _updateStatus, value); }
+    public bool UpdateReady => _stagedInstaller != null;
+
+    void StartUpdateChecks()
+    {
+        _updateTimer.Tick += (_, _) => { if (Settings.CheckForUpdates) _ = CheckUpdatesAsync(silent: true); };
+        _updateTimer.Start();
+        if (Settings.CheckForUpdates) _ = CheckUpdatesAsync(silent: true);
+    }
+
     async Task CheckUpdatesAsync(bool silent)
     {
-        var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
-        var tag = await WindowsIntegration.CheckForUpdateAsync(current);
-        UpdateTag = tag; Raise(nameof(UpdateTag));
-        if (tag != null) Notify("Update available", $"Colourwave {tag} is ready to download.", ToastKind.Info, "Download", () => WindowsIntegration.OpenUrl(WindowsIntegration.ReleasesUrl));
-        else if (!silent) Notify("You're up to date", $"Colourwave {Version} is the latest version available.", ToastKind.Success);
+        if (_updating) return;
+        if (_stagedInstaller != null) { if (!silent) OfferRestart(); return; }
+        _updating = true;
+        try
+        {
+            UpdateStatus = "Checking…";
+            var current = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0);
+            var release = await WindowsIntegration.CheckForUpdateAsync(current);
+            UpdateTag = release?.Tag; Raise(nameof(UpdateTag));
+            if (release == null)
+            {
+                UpdateStatus = $"Up to date · checked {DateTime.Now:HH:mm}";
+                if (!silent) Notify("You're up to date", $"Colourwave {Version} is the latest version available.", ToastKind.Success);
+                return;
+            }
+            if (!Settings.AutoUpdate && silent)
+            {
+                UpdateStatus = $"{release.Tag} available";
+                Notify("Update available", $"Colourwave {release.Tag} is available.", ToastKind.Info, "Download & install", () => _ = DownloadAndOffer(release));
+                return;
+            }
+            await DownloadAndOffer(release);
+        }
+        finally { _updating = false; }
+    }
+
+    async Task DownloadAndOffer(Core.ReleaseInfo release)
+    {
+        try
+        {
+            UpdateStatus = $"Downloading {release.Tag}…";
+            _stagedInstaller = await WindowsIntegration.DownloadUpdateAsync(release);
+            UpdateStatus = $"{release.Tag} downloaded and verified";
+            Raise(nameof(UpdateReady));
+            OfferRestart();
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            UpdateStatus = "Update failed: " + ex.Message;
+            Notify("Update not installed", ex.Message, ToastKind.Warning);
+        }
+    }
+
+    void OfferRestart() => Notify("Update ready", Settings.AutoUpdate
+        ? "Verified and ready. It installs automatically when Colourwave exits, or restart now."
+        : "Verified and ready to install.", ToastKind.Success, "Restart & update", InstallUpdateNow);
+
+    void InstallUpdateNow()
+    {
+        if (_stagedInstaller == null) return;
+        _installRequested = true;
+        App.ExitApp(); // Shutdown() hands the staged installer to Windows once we have exited
+    }
+
+    /// <summary>Called from Shutdown: installs a verified update when the user agreed (button) or auto-update is on.</summary>
+    void HandOffUpdate(bool force)
+    {
+        if (_stagedInstaller == null || !(force || Settings.AutoUpdate)) return;
+        try { WindowsIntegration.LaunchInstallerAfterExit(_stagedInstaller, relaunch: force); } catch (Exception ex) { App.Log(ex); }
     }
 
     // ── Onboarding ─────────────────────────────────────────────

@@ -211,3 +211,48 @@ public class PresetTests
             Assert.Contains(Presets.BuiltIn, p => p.Name == name);
     }
 }
+
+public class UpdateTests
+{
+    static string Release(string tag, bool sums = true, string host = "github.com", bool pre = false) => $$"""
+    { "tag_name": "{{tag}}", "prerelease": {{(pre ? "true" : "false")}}, "draft": false, "body": "notes", "assets": [
+      { "name": "Colourwave-Setup-{{tag.TrimStart('v')}}.exe", "browser_download_url": "https://{{host}}/mxyyxml/colourwave/releases/download/{{tag}}/Colourwave-Setup.exe" }
+      {{(sums ? $$""", { "name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/mxyyxml/colourwave/releases/download/{{tag}}/SHA256SUMS.txt" }""" : "")}}
+    ] }
+    """;
+
+    [Fact]
+    public void AcceptsOnlyNewerCompleteTrustedReleases()
+    {
+        var cur = new Version(1, 0, 0, 0);
+        var r = Updates.Parse(Release("v1.2.0"), cur);
+        Assert.NotNull(r);
+        Assert.Equal(new Version(1, 2, 0), r!.Version);
+        Assert.Null(Updates.Parse(Release("v1.0.0"), cur));                          // same version
+        Assert.Null(Updates.Parse(Release("v0.9.0"), cur));                          // older
+        Assert.Null(Updates.Parse(Release("v1.2.0", sums: false), cur));             // no checksums
+        Assert.Null(Updates.Parse(Release("v1.2.0", host: "evil.example"), cur));    // untrusted host
+        Assert.Null(Updates.Parse(Release("v1.2.0", pre: true), cur));               // prerelease
+        Assert.False(Updates.IsTrustedUrl("http://github.com/x"));
+    }
+
+    [Fact]
+    public void ChecksumLookupAndHash()
+    {
+        var hash = new string('a', 64);
+        var sums = $"{new string('b', 64)}  Colourwave.exe\n{hash} *Colourwave-Setup-1.2.0.exe\n";
+        Assert.Equal(hash, Updates.ExpectedHash(sums, "Colourwave-Setup-1.2.0.exe"));
+        Assert.Null(Updates.ExpectedHash(sums, "other.exe"));
+        Assert.Null(Updates.ExpectedHash("zz  Colourwave.exe", "Colourwave.exe"));
+        using var ms = new MemoryStream("abc"u8.ToArray());
+        Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Updates.Sha256(ms));
+    }
+
+    [Fact]
+    public void ImportRejectsHugeFiles()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "cw-big-" + Guid.NewGuid() + ".cwave");
+        File.WriteAllBytes(path, new byte[Storage.MaxImportBytes + 1]);
+        Assert.Throws<InvalidDataException>(() => Storage.Import(path));
+    }
+}

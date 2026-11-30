@@ -22,6 +22,7 @@ public partial class MainWindow : Window
         DataContextChanged += (_, _) =>
         {
             Vm.PropertyChanged += OnVmChanged;
+            ApplySavedBounds(Vm.Settings.WindowBounds);
             ShowPage(Vm.Page, animate: false);
         };
         SourceInitialized += (_, _) =>
@@ -92,8 +93,27 @@ public partial class MainWindow : Window
     void Hold_Down(object s, MouseButtonEventArgs e) { Vm.SetHold(true); HoldBtn.CaptureMouse(); }
     void Hold_Up(object s, MouseEventArgs e) { if (!Vm.HoldingOriginal) return; Vm.SetHold(false); HoldBtn.ReleaseMouseCapture(); }
 
+    void ApplySavedBounds(double[]? b)
+    {
+        if (b is not { Length: 5 }) return;
+        // Only restore if the saved rectangle is still mostly on a connected screen.
+        var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+        var r = new Rect(b[0], b[1], Math.Max(MinWidth, b[2]), Math.Max(MinHeight, b[3]));
+        if (!screen.Contains(new Point(r.Left + 60, r.Top + 20))) return;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = r.Left; Top = r.Top; Width = r.Width; Height = r.Height;
+        if (b[4] == 1) WindowState = WindowState.Maximized;
+    }
+
+    void SaveBounds()
+    {
+        var r = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        if (!r.IsEmpty) Vm.Settings.WindowBounds = new[] { r.Left, r.Top, r.Width, r.Height, WindowState == WindowState.Maximized ? 1 : 0 };
+    }
+
     protected override void OnClosing(CancelEventArgs e)
     {
+        SaveBounds();
         if (Vm.Settings.CloseToTray)
         {
             e.Cancel = true;

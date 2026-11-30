@@ -18,7 +18,8 @@
                         <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0"><Run Text="Version"/> <Run Text="{x:Static vm:MainViewModel.Version}"/> <Run Text="· Display colour studio for Windows 10 and 11"/></TextBlock>
                         <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" FontSize="13.5"
                                    Text="Professional, per-display colour tuning for gaming and everyday use — with a curve editor, a hand-tuned preset library, automatic game profiles and global hotkeys."/>
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" Text="{Binding UpdateStatus}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Style="{StaticResource BtnPrimary}" Content="Check for updates" Command="{Binding CheckUpdatesNow}" Margin="0,0,8,0"/>
                             <Button Style="{StaticResource Btn}" Content="Show welcome tour" Command="{Binding ShowOnboardingAgain}" Margin="0,0,8,0"/>
                             <Button Style="{StaticResource BtnGhost}" Content="Releases" Command="{Binding OpenLink}" CommandParameter="https://github.com/mxyyxml/colourwave/releases"/>

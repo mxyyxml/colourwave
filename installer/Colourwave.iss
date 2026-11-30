@@ -1,6 +1,8 @@
 ; Inno Setup script for Colourwave. Build: ISCC.exe installer\Colourwave.iss (after dotnet publish to .\dist)
 #define AppName "Colourwave"
-#define AppVersion "1.0.0"
+#ifndef AppVersion
+  #define AppVersion "1.0.0"
+#endif
 #define AppExe "Colourwave.exe"
 
 [Setup]

@@ -171,7 +171,14 @@
                     <Border Style="{StaticResource Divider}"/>
                     <DockPanel Margin="0,4,0,4">
                         <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Check now" Command="{Binding CheckUpdatesNow}" VerticalAlignment="Center"/>
-                        <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.CheckForUpdates}" Margin="0,8,16,8"><StackPanel><TextBlock Text="Check for updates" FontWeight="SemiBold"/><TextBlock Text="Look for a new release when Colourwave starts." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                        <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.CheckForUpdates}" Margin="0,8,16,8"><StackPanel><TextBlock Text="Check for updates" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Caption}"><Run Text="On start and every 6 hours ·"/> <Run Text="{Binding UpdateStatus, Mode=OneWay}"/></TextBlock></StackPanel></CheckBox>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,4,0,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="Restart &amp; update" Command="{Binding InstallUpdate}" VerticalAlignment="Center"
+                                Visibility="{Binding UpdateReady, Converter={StaticResource BoolVis}}"/>
+                        <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.AutoUpdate}" Margin="0,8,16,8"><StackPanel><TextBlock Text="Install updates automatically" FontWeight="SemiBold"/>
+                            <TextBlock Text="Downloads in the background, verifies the SHA-256 checksum published with the release, and installs when Colourwave exits." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
                     </DockPanel>
                 </StackPanel>
             </Border>

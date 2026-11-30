@@ -179,6 +179,7 @@
         <Setter Property="Foreground" Value="{StaticResource Danger}"/>
     </Style>
     <Style x:Key="BtnIcon" TargetType="Button" BasedOn="{StaticResource BtnBase}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{StaticResource Text2}"/>
         <Setter Property="Width" Value="34"/>
