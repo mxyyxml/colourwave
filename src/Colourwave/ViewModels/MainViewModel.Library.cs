@@ -70,9 +70,9 @@ public sealed partial class MainViewModel
         foreach (var p in _storage.LoadProfiles(Settings)) Add(Profiles, p);
         SyncGameExeFromRules();
 
-        PresetsView = new CollectionViewSource { Source = Presets }.View;
+        PresetsView = new ListCollectionView(Presets);
         PresetsView.Filter = o => o is ProfileItem i && MatchesPreset(i);
-        ProfilesView = new CollectionViewSource { Source = Profiles }.View;
+        ProfilesView = new ListCollectionView(Profiles);
         ProfilesView.Filter = o => o is ProfileItem i && MatchesProfile(i);
         ProfilesView.SortDescriptions.Add(new SortDescription(nameof(ProfileItem.Favourite), ListSortDirection.Descending));
         ProfilesView.SortDescriptions.Add(new SortDescription(nameof(ProfileItem.Name), ListSortDirection.Ascending));

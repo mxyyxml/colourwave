@@ -16,8 +16,8 @@
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <Button Style="{StaticResource BtnGhost}" Height="28" FontSize="12" Content="Reset channel" Command="{Binding ResetCurveChannel}"/>
-                                <Button Style="{StaticResource BtnGhost}" Height="28" FontSize="12" Content="Reset all" Command="{Binding ResetCurveChannel}" CommandParameter="all"/>
+                                <Button Style="{StaticResource BtnIcon}" Height="28" Content="&#xE72C;" ToolTip="Reset this channel" Command="{Binding ResetCurveChannel}"/>
+                                <Button Style="{StaticResource BtnIcon}" Height="28" Content="&#xE894;" ToolTip="Reset all curves" Command="{Binding ResetCurveChannel}" CommandParameter="all"/>
                             </StackPanel>
                             <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Left">
                                 <StackPanel Orientation="Horizontal">
