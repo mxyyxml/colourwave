@@ -185,5 +185,28 @@ public static class ColorMath
         };
     }
 
+    /// <summary>
+    /// Linear (5x5 row-vector) approximation of the settings for when no gamma ramp is available, e.g. HDR on
+    /// or a driver that refuses ramps. Covers saturation, contrast, brightness, black level, temperature, tint
+    /// and RGB gain; gamma, curves and tonal ranges are non-linear and are left out.
+    /// </summary>
+    public static float[] LinearMatrix(ColorSettings s)
+    {
+        var sat = SaturationMatrix(SaturationFactor(s));
+        var g = Gains(s);
+        double k = Math.Pow(2, s["contrast"] / 100), b = s["brightness"] / 100;
+        double bs = b < 0 ? 1 + b * 0.7 : 1 + b * 0.25;
+        double bl = Math.Max(0, s["blackLevel"] / 100 * 0.2);
+        var m = new float[25];
+        for (int j = 0; j < 3; j++)
+        {
+            double scale = k * g[j] * bs * (1 - bl);
+            for (int i = 0; i < 3; i++) m[i * 5 + j] = (float)(sat[i * 5 + j] * scale);
+            m[20 + j] = (float)((0.5 * (1 - k) * g[j] * bs) * (1 - bl) + bl); // offset row
+        }
+        m[18] = 1; m[24] = 1;
+        return m;
+    }
+
     static double Clamp01(double v) => double.IsNaN(v) ? 0 : v < 0 ? 0 : v > 1 ? 1 : v;
 }

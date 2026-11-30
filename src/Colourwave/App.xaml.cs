@@ -61,6 +61,11 @@ public partial class App : Application
             Log(ex.ExceptionObject as Exception);
             try { Vm?.Engine.RestoreAll(); Vm?.Engine.MarkClean(false); } catch { } // never leave a broken screen behind
         };
+        // Double-click a parameter slider to reset it.
+        EventManager.RegisterClassHandler(typeof(Slider), Control.MouseDoubleClickEvent, new MouseButtonEventHandler((s, m) =>
+        {
+            if (s is Slider { DataContext: ParamViewModel p }) { p.Reset.Execute(null); m.Handled = true; }
+        }));
         // Enter commits inline value boxes.
         EventManager.RegisterClassHandler(typeof(TextBox), UIElement.KeyDownEvent, new KeyEventHandler((s, k) =>
         {

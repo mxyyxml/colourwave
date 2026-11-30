@@ -233,15 +233,25 @@ public sealed class ColorEngine : IDisposable
     }
 
     /// <summary>Saturation for all displays at once (the Windows matrix is global, the NVIDIA path is per display).</summary>
-    public void ApplySaturation(IReadOnlyList<(string Gdi, double Factor)> displays)
+    /// <param name="displays">Selected display first. ToneViaMatrix = this display cannot use its gamma ramp (HDR, refused by driver).</param>
+    public void ApplySaturation(IReadOnlyList<(string Gdi, ColorSettings? Settings, bool ToneViaMatrix)> displays)
     {
         _satBackend.Clear();
         var pref = _settings.Saturation;
-        double? matrixFactor = null;
+        float[]? matrix = null;
 
-        foreach (var (gdi, factor) in displays)
+        foreach (var (gdi, s, toneViaMatrix) in displays)
         {
+            double factor = s == null ? 1 : ColorMath.SaturationFactor(s);
             var drv = _driverFor.GetValueOrDefault(gdi);
+            // No gamma ramp on this display: approximate everything linear (incl. saturation) with the Windows matrix.
+            if (toneViaMatrix && s != null && !s.IsDefault && matrix == null && pref != Core.SaturationBackend.Driver)
+            {
+                ResetDriver(gdi);
+                matrix = ColorMath.LinearMatrix(s);
+                _satBackend[gdi] = "Windows colour matrix (tone + saturation)";
+                continue;
+            }
             if (pref == Core.SaturationBackend.Off) { ResetDriver(gdi); continue; }
 
             bool useDriver = drv != null && pref != Core.SaturationBackend.WindowsMatrix
@@ -257,16 +267,16 @@ public sealed class ColorEngine : IDisposable
             }
             else ResetDriver(gdi);
 
-            if (Math.Abs(factor - 1) > 0.001 && pref != Core.SaturationBackend.Driver)
+            if (Math.Abs(factor - 1) > 0.001 && pref != Core.SaturationBackend.Driver && matrix == null)
             {
-                matrixFactor ??= factor;
+                matrix = ColorMath.SaturationMatrix(factor);
                 _satBackend[gdi] = "Windows colour matrix";
             }
         }
 
-        SetMatrix(matrixFactor);
-        if (matrixFactor != null && !_magReady)
-            foreach (var k in _satBackend.Where(kv => kv.Value == "Windows colour matrix").Select(kv => kv.Key).ToList())
+        SetMatrix(matrix);
+        if (matrix != null && !_magReady)
+            foreach (var k in _satBackend.Where(kv => kv.Value.StartsWith("Windows colour matrix")).Select(kv => kv.Key).ToList())
                 _satBackend[k] = "Unavailable";
     }
 
@@ -294,13 +304,13 @@ public sealed class ColorEngine : IDisposable
         try { _magReady = Win32.MagInitialize(); } catch { _magReady = false; }
     }
 
-    void SetMatrix(double? factor)
+    void SetMatrix(float[]? matrix)
     {
-        if (factor == null && !_matrixActive) return;
+        if (matrix == null && !_matrixActive) return;
         EnsureMag();
         if (!_magReady) return;
-        var effect = new Win32.MAGCOLOREFFECT { transform = ColorMath.SaturationMatrix(factor ?? 1) };
-        try { Win32.MagSetFullscreenColorEffect(ref effect); _matrixActive = factor != null; } catch { }
+        var effect = new Win32.MAGCOLOREFFECT { transform = matrix ?? ColorMath.SaturationMatrix(1) };
+        try { Win32.MagSetFullscreenColorEffect(ref effect); _matrixActive = matrix != null; } catch { }
     }
 
     /// <summary>Instant return to original output on every display (used by emergency reset and exit).</summary>

@@ -97,6 +97,10 @@ internal static class SelfTest
                 d0.Settings.Reset();
                 await Task.Delay(400);
                 Check(true, "all parameters and curves pushed to engine");
+                var tone = new ColorSettings(); tone["contrast"] = 20; tone["temperature"] = 30;
+                engine.ApplySaturation(new[] { (d0.Gdi, (ColorSettings?)tone, true) });
+                Check(!engine.MatrixAvailable || engine.SaturationBackend(d0.Gdi).Contains("tone"), "tone falls back to colour matrix when the ramp is unavailable");
+                engine.ApplySaturation(new[] { (d0.Gdi, (ColorSettings?)null, false) });
                 log.Add($"INFO gamma status after edits: {engine.Status(d0.Gdi)} / sat backend: {engine.SaturationBackend(d0.Gdi)}");
 
                 // Profiles: create, persist, export/import, delete references.

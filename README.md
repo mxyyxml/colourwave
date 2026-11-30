@@ -66,6 +66,12 @@ ISCC installer/Colourwave.iss                         # optional installer (Inno
 - **Saturation:** the NVIDIA and AMD driver paths work in exclusive fullscreen and are re-sent after focus changes.
 - **On-screen overlay:** suppressed while a fullscreen app is in front, because a topmost window can knock a game out of exclusive mode.
 
+## Compatibility
+- **Gamma ramp unavailable** (HDR on, or the driver refuses it): the linear part of the adjustment moves to the Windows colour matrix automatically.
+- **Monitor moved** to another port, cable or driver: its settings are found again by monitor name.
+- **Startup, resume and unlock:** colours are re-applied at 2, 6, 15 and 30 seconds, because GPU drivers that are still loading can drop the first ramp.
+- **Display changes:** a plugged-in or unplugged monitor, or a resolution change, re-detects displays and re-applies.
+
 ## Limits
-- With HDR on, Windows ignores gamma ramps. Saturation still works.
+- With HDR on, or on a driver that refuses gamma ramps, Colourwave approximates brightness, contrast, black level, temperature, tint, RGB and saturation with the Windows colour matrix. Gamma, curves and shadow/highlight controls need a working gamma ramp. The matrix applies to all displays at once.
 - On Intel and other GPUs, saturation falls back to the Windows colour matrix. It applies to all displays at once and does not reach exclusive fullscreen; use borderless there.

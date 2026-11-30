@@ -118,6 +118,14 @@ public sealed class AppSettings
 
 public sealed class DisplayState
 {
+    /// <summary>Monitor name, used to find these settings again if the monitor moves to another port.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Saved state for a monitor whose key changed (new port/cable/driver): same name, and that saved entry is not in use by a connected monitor.</summary>
+    public static DisplayState? FindMoved(IReadOnlyDictionary<string, DisplayState> saved, string name, ICollection<string> connectedKeys) =>
+        saved.Where(kv => !connectedKeys.Contains(kv.Key) && string.Equals(kv.Value.Name, name, StringComparison.OrdinalIgnoreCase))
+             .Select(kv => kv.Value).FirstOrDefault();
+
     public string? ProfileId { get; set; }
     public bool Enabled { get; set; } = true;
     public ColorSettings Settings { get; set; } = new();

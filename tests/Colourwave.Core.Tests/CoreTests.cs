@@ -256,3 +256,37 @@ public class UpdateTests
         Assert.Throws<InvalidDataException>(() => Storage.Import(path));
     }
 }
+
+public class CompatibilityTests
+{
+    [Fact]
+    public void LinearMatrixIsIdentityByDefaultAndFollowsSettings()
+    {
+        var id = ColorMath.LinearMatrix(new ColorSettings());
+        for (int i = 0; i < 25; i++) Assert.Equal(i % 6 == 0 ? 1f : 0f, id[i], 5);
+
+        var s = new ColorSettings(); s["temperature"] = 60;
+        var warm = ColorMath.LinearMatrix(s);
+        Assert.True(warm[0] > warm[12]); // red gain above blue gain
+
+        s = new ColorSettings(); s["contrast"] = 50;
+        var c = ColorMath.LinearMatrix(s);
+        Assert.True(c[0] > 1 && c[20] < 0);              // steeper slope, negative offset
+        Assert.Equal(0.5, 0.5 * c[0] + c[20], 3);         // mid grey stays put
+
+        s = new ColorSettings(); s["blackLevel"] = 50;
+        Assert.True(ColorMath.LinearMatrix(s)[20] > 0);   // lifted blacks
+    }
+
+    [Fact]
+    public void MovedMonitorKeepsItsSettings()
+    {
+        var saved = new Dictionary<string, DisplayState>
+        {
+            ["old-port"] = new() { Name = "DELL S2721DGF", ProfileId = "p1" },
+            ["in-use"] = new() { Name = "DELL S2721DGF", ProfileId = "p2" },
+        };
+        Assert.Equal("p1", DisplayState.FindMoved(saved, "dell s2721dgf", new[] { "in-use", "new-port" })?.ProfileId);
+        Assert.Null(DisplayState.FindMoved(saved, "Other", new[] { "new-port" }));
+    }
+}

@@ -68,5 +68,5 @@ public sealed class DisplayViewModel : Observable
     public double MapWidth { get => _mapWidth; set => Set(ref _mapWidth, value); }
     public double MapHeight { get => _mapHeight; set => Set(ref _mapHeight, value); }
 
-    public DisplayState ToState() => new() { ProfileId = ProfileId, Enabled = Enabled, Settings = Settings.Clone() };
+    public DisplayState ToState() => new() { Name = Name, ProfileId = ProfileId, Enabled = Enabled, Settings = Settings.Clone() };
 }

@@ -71,6 +71,7 @@ public sealed partial class MainViewModel : Observable
         foreach (var w in _storage.Warnings) Notify("Settings recovered", w, ToastKind.Warning);
         _loaded = true;
         ApplyEnforceInterval();
+        ScheduleReapplyBurst();
         InitAutomation();
         ShowOnboarding = !Settings.FirstRunDone;
         StartUpdateChecks();
@@ -113,7 +114,8 @@ public sealed partial class MainViewModel : Observable
         {
             seen.Add(info.Key);
             if (byKey.TryGetValue(info.Key, out var d)) { d.Info = info; continue; }
-            Settings.Displays.TryGetValue(info.Key, out var state);
+            if (!Settings.Displays.TryGetValue(info.Key, out var state))
+                state = DisplayState.FindMoved(Settings.Displays, info.Name, infos.Select(i => i.Key).ToList()); // same monitor, new port/driver
             d = new DisplayViewModel(info, Settings.RememberLastProfile ? state : null);
             d.Settings.Changed += () => OnEdited(d);
             d.PropertyChanged += (_, e) =>
@@ -203,7 +205,7 @@ public sealed partial class MainViewModel : Observable
     void ApplySaturation()
     {
         var order = ActiveDisplays.OrderByDescending(d => d == _selected);
-        Engine.ApplySaturation(order.Select(d => (d.Gdi, Effective(d) is { } s ? ColorMath.SaturationFactor(s) : 1.0)).ToList());
+        Engine.ApplySaturation(order.Select(d => (d.Gdi, Effective(d), d.Info.HdrEnabled || Engine.Status(d.Gdi) == GammaStatus.Failed)).ToList());
         foreach (var d in ActiveDisplays) d.SaturationBackend = Engine.SaturationBackend(d.Gdi);
         Raise(nameof(SaturationInfo));
     }
@@ -234,11 +236,11 @@ public sealed partial class MainViewModel : Observable
     {
         foreach (var d in Displays)
         {
-            d.GammaStatus = !d.Info.IsActive ? "Inactive" : Engine.Status(d.Gdi) switch
+            d.GammaStatus = !d.Info.IsActive ? "Inactive" : d.Info.HdrEnabled ? "HDR on · tone via Windows colour matrix" : Engine.Status(d.Gdi) switch
             {
                 GammaStatus.Ok => "Hardware gamma ramp active",
                 GammaStatus.Limited => "Limited by Windows: unlock full range in Settings",
-                GammaStatus.Failed => d.Info.HdrEnabled ? "Unavailable while HDR is on" : "Driver refused gamma ramp",
+                GammaStatus.Failed => "Ramp refused · tone via Windows colour matrix",
                 _ => "Ready",
             };
         }
@@ -250,13 +252,14 @@ public sealed partial class MainViewModel : Observable
         var d = Displays.FirstOrDefault(x => x.Gdi == gdi);
         if (d == null) return;
         RefreshStatuses();
+        ApplySaturation(); // a failed ramp moves tone adjustments onto the Windows colour matrix
         if (status == GammaStatus.Limited && !WindowsIntegration.IsGammaRangeUnlocked())
             Notify("Adjustment range limited", $"Windows only allows part of this adjustment on {d.Name}. Unlock the full range to apply it completely.",
                 ToastKind.Warning, "Unlock", () => UnlockGammaRange.Execute(null));
         else if (status == GammaStatus.Failed)
             Notify("Display not adjustable", d.Info.HdrEnabled
-                ? $"{d.Name} has HDR enabled. Windows ignores gamma ramps in HDR mode; turn HDR off to use tone adjustments."
-                : $"The driver for {d.Name} refused the gamma ramp. Saturation still works; try updating the GPU driver.", ToastKind.Error);
+                ? $"{d.Name} has HDR enabled, which bypasses gamma ramps. Brightness, contrast, colour and saturation now use the Windows colour matrix; turn HDR off for gamma and curves."
+                : $"The driver for {d.Name} refused the gamma ramp. Brightness, contrast, colour and saturation now use the Windows colour matrix instead; gamma and curves need a driver update.", ToastKind.Warning);
     }
 
     void ScheduleSave() { _saveTimer.Stop(); _saveTimer.Start(); }
@@ -451,6 +454,13 @@ public sealed partial class MainViewModel : Observable
 
     public bool FullscreenActive => _fullscreen;
 
+    /// <summary>Re-apply a few times over the next half minute: drivers that are still loading (startup, resume) can drop the first ramp.</summary>
+    void ScheduleReapplyBurst()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var sec in new[] { 2, 6, 15, 30 }) _burst.Add(now.AddSeconds(sec));
+    }
+
     /// <summary>
     /// Exclusive-fullscreen games reset gamma when they create their swapchain, change mode or regain focus,
     /// often through DXGI in a way GetDeviceGammaRamp does not report. So: on every focus change re-push a few
@@ -466,7 +476,6 @@ public sealed partial class MainViewModel : Observable
         {
             _lastForeground = fg;
             if (fs != _fullscreen) { _fullscreen = fs; Raise(nameof(FullscreenActive)); Raise(nameof(StatusLine)); }
-            _burst.Clear();
             foreach (var ms in new[] { 300, 1500, 4000, 8000 }) _burst.Add(now.AddMilliseconds(ms));
         }
         bool due = _burst.RemoveAll(t => t <= now) > 0;
@@ -484,6 +493,7 @@ public sealed partial class MainViewModel : Observable
     {
         if (displaysChanged) RefreshDisplays();
         else { Engine.ReapplyAll(); ApplySaturation(); RefreshStatuses(); }
+        ScheduleReapplyBurst();
     }
 
     static string Unique(string name, IEnumerable<string> existing)

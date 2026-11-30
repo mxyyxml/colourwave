@@ -694,7 +694,7 @@
 
     <!-- A parameter slider row: label, editable value, reset, gradient/centre-fill track -->
     <DataTemplate x:Key="ParamRow" DataType="{x:Type vm:ParamViewModel}">
-        <Grid Margin="0,5,0,7" Background="Transparent" ToolTip="{Binding Tooltip}" ToolTipService.InitialShowDelay="700">
+        <Grid Margin="0,5,0,7" Background="Transparent" ToolTip="{Binding Tooltip}" ToolTipService.InitialShowDelay="700" AutomationProperties.Name="{Binding Label}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
