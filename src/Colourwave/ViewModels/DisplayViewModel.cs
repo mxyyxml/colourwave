@@ -17,7 +17,7 @@ public sealed class DisplayViewModel : Observable
         _info = info;
         if (state != null)
         {
-            Settings.CopyFrom(state.Settings);
+            if (state.Settings != null) Settings.CopyFrom(state.Settings);
             _enabled = state.Enabled;
             _profileId = state.ProfileId;
         }
