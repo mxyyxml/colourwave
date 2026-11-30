@@ -1,0 +1,67 @@
+<UserControl x:Class="Colourwave.Views.Pages.AboutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Colourwave.ViewModels">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,4,28,28" MaxWidth="900" HorizontalAlignment="Left">
+            <Border Style="{StaticResource Card}" Padding="28,26">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#1B1D29" Offset="0"/>
+                        <GradientStop Color="#131419" Offset="0.75"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <DockPanel>
+                    <Image Source="/Assets/logo.png" Width="84" Height="84" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,24,0" VerticalAlignment="Top"/>
+                    <StackPanel>
+                        <TextBlock Text="Colourwave" Style="{StaticResource H1}" FontSize="30"/>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0"><Run Text="Version"/> <Run Text="{x:Static vm:MainViewModel.Version}"/> <Run Text="· Display colour studio for Windows 10 and 11"/></TextBlock>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" FontSize="13.5"
+                                   Text="Professional, per-display colour tuning for gaming and everyday use — with a curve editor, a hand-tuned preset library, automatic game profiles and global hotkeys."/>
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                            <Button Style="{StaticResource BtnPrimary}" Content="Check for updates" Command="{Binding CheckUpdatesNow}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource Btn}" Content="Show welcome tour" Command="{Binding ShowOnboardingAgain}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource BtnGhost}" Content="Releases" Command="{Binding OpenLink}" CommandParameter="https://github.com/mxyyxml/colourwave/releases"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <TextBlock Text="HOW IT WORKS" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="&#xE706;" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="20" Foreground="{DynamicResource AccentTextBrush}"/>
+                        <TextBlock Text="Hardware gamma ramp" Style="{StaticResource H3}" Margin="0,12,0,6"/>
+                        <TextBlock Style="{StaticResource Body}" FontSize="12" Text="Brightness, contrast, gamma, temperature, tint, RGB, levels, balance and curves are compiled into a 256-step lookup table per channel and loaded into the GPU's display output — the same path Windows calibration uses."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="&#xE790;" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="20" Foreground="{DynamicResource AccentTextBrush}"/>
+                        <TextBlock Text="Driver vibrance" Style="{StaticResource H3}" Margin="0,12,0,6"/>
+                        <TextBlock Style="{StaticResource Body}" FontSize="12" Text="Saturation and vibrance use NVIDIA Digital Vibrance through the public NVAPI driver interface when available, or the Windows full-screen colour matrix on other GPUs."/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="&#xE83D;" Style="{StaticResource Icon}" HorizontalAlignment="Left" FontSize="20" Foreground="{StaticResource Success}"/>
+                        <TextBlock Text="No injection" Style="{StaticResource H3}" Margin="0,12,0,6"/>
+                        <TextBlock Style="{StaticResource Body}" FontSize="12" Text="Nothing is injected into games, no keyboard hooks or drivers are installed, and no game memory is read. Game detection only looks at process names. Runs without administrator rights."/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <TextBlock Text="GOOD TO KNOW" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="HDR: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Windows ignores gamma ramps while HDR is on. Turn HDR off for tone adjustments; saturation still works."/></TextBlock>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="Strong adjustments: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Windows limits gamma ramp strength by default. If an adjustment looks weaker than expected, unlock the extended range in Settings."/></TextBlock>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,10"><Run Text="Games that set their own gamma: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Colourwave detects the reset and re-applies your colours automatically (Settings › Keep adjustments applied)."/></TextBlock>
+                    <TextBlock Style="{StaticResource Body}"><Run Text="Safety: " FontWeight="SemiBold" Foreground="{StaticResource Text}"/><Run Text="Original colours are saved before any change and restored on exit, after a crash, or with Ctrl+Alt+F12. Nothing permanent is written to your display or colour profiles."/></TextBlock>
+                </StackPanel>
+            </Border>
+            <TextBlock Style="{StaticResource Caption}" Margin="4,16,0,0" Text="© 2026 Colourwave. Built with .NET and WPF. Icons: Segoe Fluent Icons."/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

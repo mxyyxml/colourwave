@@ -1,0 +1,66 @@
+<UserControl x:Class="Colourwave.Views.Pages.CurvesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Colourwave.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,4,28,28">
+            <TextBlock Text="Curves" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Body}" Margin="0,4,0,20" Text="Shape the tonal response directly. The master curve affects all channels; red, green and blue curves stack on top. The display updates as you drag."/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="320"/>
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource BtnGhost}" Height="28" FontSize="12" Content="Reset channel" Command="{Binding ResetCurveChannel}"/>
+                                <Button Style="{StaticResource BtnGhost}" Height="28" FontSize="12" Content="Reset all" Command="{Binding ResetCurveChannel}" CommandParameter="all"/>
+                            </StackPanel>
+                            <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Left">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="Ch" Content="RGB" IsChecked="{Binding CurveChannel, Converter={StaticResource Eq}, ConverterParameter=0}"/>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="Ch" IsChecked="{Binding CurveChannel, Converter={StaticResource Eq}, ConverterParameter=1}">
+                                        <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#FF5C5C" Margin="0,0,6,0"/><TextBlock Text="Red"/></StackPanel></RadioButton>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="Ch" IsChecked="{Binding CurveChannel, Converter={StaticResource Eq}, ConverterParameter=2}">
+                                        <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#46DC78" Margin="0,0,6,0"/><TextBlock Text="Green"/></StackPanel></RadioButton>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="Ch" IsChecked="{Binding CurveChannel, Converter={StaticResource Eq}, ConverterParameter=3}">
+                                        <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="#5A8CFF" Margin="0,0,6,0"/><TextBlock Text="Blue"/></StackPanel></RadioButton>
+                                </StackPanel>
+                            </Border>
+                        </DockPanel>
+                        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,12,0,0"
+                                   Text="Click to add a point · drag to shape · double-click or right-click a point to remove it · Ctrl+Z to undo"/>
+                        <c:CurveEditor Settings="{Binding Selected.Settings}" Channel="{Binding CurveChannel}" Height="470"/>
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Curve shapes" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                            <TextBlock Text="Applied to the selected channel." Style="{StaticResource Caption}" Margin="0,0,0,12"/>
+                            <UniformGrid Columns="2">
+                                <Button Style="{StaticResource Btn}" Margin="0,0,6,6" Content="Linear" Command="{Binding ApplyCurvePreset}" CommandParameter="linear"/>
+                                <Button Style="{StaticResource Btn}" Margin="0,0,0,6" Content="Soft S" Command="{Binding ApplyCurvePreset}" CommandParameter="soft"/>
+                                <Button Style="{StaticResource Btn}" Margin="0,0,6,6" Content="Strong S" Command="{Binding ApplyCurvePreset}" CommandParameter="strong"/>
+                                <Button Style="{StaticResource Btn}" Margin="0,0,0,6" Content="Shadow lift" Command="{Binding ApplyCurvePreset}" CommandParameter="lift"/>
+                                <Button Style="{StaticResource Btn}" Margin="0,0,6,0" Content="Brighten" Command="{Binding ApplyCurvePreset}" CommandParameter="bright"/>
+                                <Button Style="{StaticResource Btn}" Margin="0,0,0,0" Content="Darken" Command="{Binding ApplyCurvePreset}" CommandParameter="dark"/>
+                            </UniformGrid>
+                            <Button Style="{StaticResource Btn}" Margin="0,6,0,0" Content="Faded film" Command="{Binding ApplyCurvePreset}" CommandParameter="fade"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Tonal range" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                            <ItemsControl ItemsSource="{Binding Selected.CurveSide}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

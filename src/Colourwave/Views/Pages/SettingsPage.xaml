@@ -1,0 +1,201 @@
+<UserControl x:Class="Colourwave.Views.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Colourwave.ViewModels">
+    <UserControl.Resources>
+        <Style x:Key="Row" TargetType="CheckBox" BasedOn="{StaticResource Switch}">
+            <Setter Property="Margin" Value="0,8"/>
+        </Style>
+        <Style x:Key="Divider" TargetType="Border">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource Stroke}"/>
+            <Setter Property="Margin" Value="0,6"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,4,28,28" MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Body}" Margin="0,4,0,20" Text="Preferences are saved automatically."/>
+
+            <!-- General -->
+            <TextBlock Text="GENERAL" Style="{StaticResource Overline}" Margin="4,0,0,8"/>
+            <Border Style="{StaticResource Card}" Padding="20,10">
+                <StackPanel>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.LaunchOnStartup}"><StackPanel><TextBlock Text="Launch on startup" FontWeight="SemiBold"/><TextBlock Text="Start with Windows in the tray and re-apply your colours." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.StartMinimized}"><StackPanel><TextBlock Text="Start minimised" FontWeight="SemiBold"/><TextBlock Text="Open straight to the tray." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.MinimizeToTray}"><StackPanel><TextBlock Text="Minimise to tray" FontWeight="SemiBold"/><TextBlock Text="Hide from the taskbar when minimised." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.CloseToTray}"><StackPanel><TextBlock Text="Keep running when closed" FontWeight="SemiBold"/><TextBlock Text="The close button hides the window; exit from the tray menu." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.RememberLastProfile}"><StackPanel><TextBlock Text="Remember last profile" FontWeight="SemiBold"/><TextBlock Text="Restore each display's colours the next time Colourwave starts." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.ShowNotifications}"><StackPanel><TextBlock Text="On-screen feedback" FontWeight="SemiBold"/><TextBlock Text="Show a small overlay when hotkeys change something, and tray alerts for problems." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                </StackPanel>
+            </Border>
+
+            <!-- Engine -->
+            <TextBlock Text="DISPLAYS &amp; COLOUR ENGINE" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
+            <Border Style="{StaticResource Card}" Padding="20,10">
+                <StackPanel>
+                    <DockPanel Margin="0,8">
+                        <ComboBox DockPanel.Dock="Right" Style="{StaticResource Combo}" Width="260" ItemsSource="{Binding ActiveDisplays}" SelectedValuePath="Key"
+                                  SelectedValue="{Binding Settings.DefaultDisplay}" SelectionChanged="SelectionChanged">
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock><Run Text="{Binding Name, Mode=OneWay}"/> <Run Text="{Binding Badge, Mode=OneWay}" Foreground="{StaticResource Text3}"/></TextBlock></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel><TextBlock Text="Default display" FontWeight="SemiBold"/><TextBlock Text="Opens first; receives hotkey and game-profile changes." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,8">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Sat" Content="Auto" Click="Changed" IsChecked="{Binding Settings.Saturation, Converter={StaticResource Eq}, ConverterParameter=Auto}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Sat" Content="GPU driver" Click="Changed" IsChecked="{Binding Settings.Saturation, Converter={StaticResource Eq}, ConverterParameter=Driver}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Sat" Content="Windows matrix" Click="Changed" IsChecked="{Binding Settings.Saturation, Converter={StaticResource Eq}, ConverterParameter=WindowsMatrix}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Sat" Content="Off" Click="Changed" IsChecked="{Binding Settings.Saturation, Converter={StaticResource Eq}, ConverterParameter=Off}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Margin="0,0,16,0"><TextBlock Text="Saturation &amp; vibrance engine" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource Caption}" Text="GPU driver: NVIDIA Digital Vibrance, per display, works in exclusive fullscreen. Windows matrix: any GPU, applies to all displays, borderless/windowed games."/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.RestoreOnExit}"><StackPanel><TextBlock Text="Restore original colours on exit" FontWeight="SemiBold"/><TextBlock Text="Recommended. When off, your last colours stay on screen after exiting." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.PreserveCalibration}"><StackPanel><TextBlock Text="Preserve display calibration" FontWeight="SemiBold"/><TextBlock Text="Apply adjustments on top of any ICC calibration Windows has loaded (takes effect next launch)." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider x:Name="Enforce" Style="{StaticResource PlainSlider}" Width="200" Minimum="0" Maximum="15" IsSnapToTickEnabled="True" TickFrequency="1"
+                                    Value="{Binding Settings.EnforceSeconds}" ValueChanged="SliderChanged"/>
+                            <TextBlock Style="{StaticResource Value}" Width="50" TextAlignment="Right" Text="{Binding Value, ElementName=Enforce, StringFormat={}{0:0} s}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,0"><TextBlock Text="Keep adjustments applied" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource Caption}" Text="Re-apply if a game, driver or Windows resets the gamma ramp. Check interval in seconds; 0 turns it off."/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,8">
+                        <Button DockPanel.Dock="Right" Command="{Binding UnlockGammaRange}" VerticalAlignment="Center">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource Btn}">
+                                    <Setter Property="Content" Value="Unlock full range"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding GammaUnlocked}" Value="True"><Setter Property="Content" Value="Restore Windows limit"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <StackPanel Margin="0,0,16,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Extended gamma range" FontWeight="SemiBold"/>
+                                <Border Style="{StaticResource Chip}" Margin="8,0,0,0" Background="{StaticResource SuccessSoft}" Visibility="{Binding GammaUnlocked, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Style="{StaticResource ChipText}" Text="Unlocked" Foreground="{StaticResource Success}"/></Border>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="Windows caps how far gamma ramps can move. Unlocking sets the documented GdiIcmGammaRange registry value (admin approval, restart required)."/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Appearance -->
+            <TextBlock Text="APPEARANCE" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
+            <Border Style="{StaticResource Card}" Padding="20,14">
+                <StackPanel>
+                    <DockPanel Margin="0,4,0,10">
+                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{x:Static vm:MainViewModel.AccentOptions}" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Width="26" Height="26" Margin="4,0,0,0" Cursor="Hand" ToolTip="{Binding}"
+                                            Command="{Binding DataContext.SetAccent, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Grid>
+                                                    <Ellipse x:Name="Ring" Stroke="{StaticResource Text}" StrokeThickness="2" Opacity="0"/>
+                                                    <Ellipse Margin="4" Fill="{Binding}"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="0.6"/></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel><TextBlock Text="Accent colour" FontWeight="SemiBold"/><TextBlock Text="Used for highlights, sliders and selection." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,10,0,10">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Anim" Content="Full" Click="Changed" IsChecked="{Binding Settings.Animations, Converter={StaticResource Eq}, ConverterParameter=Full}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Anim" Content="Reduced" Click="Changed" IsChecked="{Binding Settings.Animations, Converter={StaticResource Eq}, ConverterParameter=Reduced}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Anim" Content="Off" Click="Changed" IsChecked="{Binding Settings.Animations, Converter={StaticResource Eq}, ConverterParameter=Off}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel><TextBlock Text="Animations" FontWeight="SemiBold"/><TextBlock Text="Interface motion and display colour transitions." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,10,0,4">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider x:Name="Trans" Style="{StaticResource PlainSlider}" Width="200" Minimum="0" Maximum="1000" IsSnapToTickEnabled="True" TickFrequency="50"
+                                    Value="{Binding Settings.TransitionMs}" ValueChanged="SliderChanged"/>
+                            <TextBlock Style="{StaticResource Value}" Width="60" TextAlignment="Right" Text="{Binding Value, ElementName=Trans, StringFormat={}{0:0} ms}"/>
+                        </StackPanel>
+                        <StackPanel><TextBlock Text="Colour transition" FontWeight="SemiBold"/><TextBlock Text="How smoothly displays fade between profiles." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Data -->
+            <TextBlock Text="DATA &amp; UPDATES" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
+            <Border Style="{StaticResource Card}" Padding="20,14">
+                <StackPanel>
+                    <DockPanel Margin="0,4,0,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource BtnGhost}" Content="Open" Command="{Binding OpenStorageFolder}" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource Btn}" Content="Change…" Command="{Binding ChooseStorageFolder}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,0"><TextBlock Text="Profile storage location" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding StorageFolderText}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,10,0,10">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource BtnGhost}" Content="Import profiles" Command="{Binding Import}" CommandParameter="profiles" Margin="0,0,6,0"/>
+                            <Button Style="{StaticResource Btn}" Content="Export profiles" Command="{Binding ExportAll}" CommandParameter="profiles"/>
+                        </StackPanel>
+                        <StackPanel><TextBlock Text="Backup" FontWeight="SemiBold"/><TextBlock Text="Move profiles between PCs as .cwave files." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,4,0,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Check now" Command="{Binding CheckUpdatesNow}" VerticalAlignment="Center"/>
+                        <CheckBox Style="{StaticResource Row}" IsChecked="{Binding Settings.CheckForUpdates}" Margin="0,8,16,8"><StackPanel><TextBlock Text="Check for updates" FontWeight="SemiBold"/><TextBlock Text="Look for a new release when Colourwave starts." Style="{StaticResource Caption}"/></StackPanel></CheckBox>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Danger zone -->
+            <TextBlock Text="RESET" Style="{StaticResource Overline}" Margin="4,24,0,8"/>
+            <Border Style="{StaticResource Card}" Padding="20,14" BorderBrush="#33F2556B">
+                <StackPanel>
+                    <DockPanel Margin="0,4,0,10">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Emergency reset" Command="{Binding EmergencyResetCommand}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="0,0,16,0"><TextBlock Text="Restore original colours now" FontWeight="SemiBold"/><TextBlock Text="Same as Ctrl+Alt+F12: every display returns to its original colours instantly." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,10,0,10">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnDanger}" Content="Reset settings" Command="{Binding ResetAppSettings}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="0,0,16,0"><TextBlock Text="Reset all settings" FontWeight="SemiBold"/><TextBlock Text="Preferences, hotkeys and automation return to defaults. Profiles are kept." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}"/>
+                    <DockPanel Margin="0,10,0,4">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnDanger}" Content="Restore defaults" Command="{Binding FactoryReset}" VerticalAlignment="Center"/>
+                        <StackPanel Margin="0,0,16,0"><TextBlock Text="Restore factory defaults" FontWeight="SemiBold"/><TextBlock Text="Also deletes custom profiles, presets and game rules." Style="{StaticResource Caption}"/></StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,69 @@
+<UserControl x:Class="Colourwave.Views.Pages.TuningPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="GroupHeader" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,4,28,28">
+            <TextBlock Text="Colour tuning" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Body}" Margin="0,4,0,20" Text="Everything you change is pushed to the display immediately. Type a value for precision; hover any control for an explanation."/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource GroupHeader}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Light"/>
+                                <TextBlock Text="&#xE706;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
+                                <TextBlock Text="Light" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[Light]}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource GroupHeader}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Colour"/>
+                                <TextBlock Text="&#xE790;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
+                                <TextBlock Text="Colour" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[Colour]}" Style="{StaticResource ParamList}"/>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0">
+                                <Run Text="Saturation engine:"/> <Run Text="{Binding SaturationInfo, Mode=OneWay}" Foreground="{StaticResource Text2}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource GroupHeader}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Tone"/>
+                                <TextBlock Text="&#xE793;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
+                                <TextBlock Text="Tone" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[Tone]}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource GroupHeader}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Channels"/>
+                                <TextBlock Text="&#xE81E;" Style="{StaticResource Icon}" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0"/>
+                                <TextBlock Text="RGB channels" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[Channels]}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

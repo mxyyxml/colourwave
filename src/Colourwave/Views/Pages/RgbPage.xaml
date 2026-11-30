@@ -1,0 +1,67 @@
+<UserControl x:Class="Colourwave.Views.Pages.RgbPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Colourwave.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,4,28,28">
+            <TextBlock Text="RGB editor" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Body}" Margin="0,4,0,20" Text="Precise per-channel control: gain, gamma, input/output levels and colour balance for shadows and highlights."/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Channels"/>
+                                <TextBlock Text="Channel gain" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[Channels]}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="ChannelGamma"/>
+                                <TextBlock Text="Channel gamma" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[ChannelGamma]}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Levels"/>
+                                <TextBlock Text="Levels" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,6" Text="Black/white point set the input range; black/white level set the output range."/>
+                            <ItemsControl ItemsSource="{Binding Selected.LevelsAll}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Channel response" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                            <Border Background="#0F1014" CornerRadius="10" BorderBrush="{StaticResource Stroke}" BorderThickness="1" Padding="10">
+                                <c:RampPreview Settings="{Binding Selected.Settings}" Height="230"/>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="26" FontSize="12" Content="Reset" Command="{Binding ResetGroup}" CommandParameter="Balance"/>
+                                <TextBlock Text="Colour balance" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Selected.Groups[Balance]}" Style="{StaticResource ParamList}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

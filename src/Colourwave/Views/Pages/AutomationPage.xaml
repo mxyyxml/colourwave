@@ -1,0 +1,119 @@
+<UserControl x:Class="Colourwave.Views.Pages.AutomationPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,4,28,28">
+            <TextBlock Text="Game profiles" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Body}" Margin="0,4,0,20"
+                       Text="Switch profiles automatically when a game starts, and go back when it closes. Detection only reads process names from Windows — games are never touched."/>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Settings.GameRulesEnabled}" Click="Changed">
+                        <StackPanel>
+                            <TextBlock Text="Automatic game profiles" FontWeight="SemiBold"/>
+                            <TextBlock Text="Watch for the games below and apply their profiles." Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Border Height="1" Background="{StaticResource Stroke}" Margin="0,16"/>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Trig" Content="While running" Click="Changed"
+                                             IsChecked="{Binding Settings.GameTrigger, Converter={StaticResource Eq}, ConverterParameter=Running}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Trig" Content="While focused" Click="Changed"
+                                             IsChecked="{Binding Settings.GameTrigger, Converter={StaticResource Eq}, ConverterParameter=Focused}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="Activate" FontWeight="SemiBold"/>
+                            <TextBlock Text="'While focused' reverts when you alt-tab out of the game." Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <DockPanel Margin="0,24,0,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Style="{StaticResource Btn}" Command="{Binding BrowseExe}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" Style="{StaticResource Icon}" FontSize="13"/><TextBlock Text="Browse for game…" Margin="8,0,0,0"/></StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource BtnPrimary}" Command="{Binding AddRule}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="13"/><TextBlock Text="Add rule" Margin="8,0,0,0"/></StackPanel>
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="Rules" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}" Padding="24" Visibility="{Binding HasRules, Converter={StaticResource InvBoolVis}}">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="30" Foreground="{StaticResource Text3}"/>
+                    <TextBlock Text="No game rules yet" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,12,0,4"/>
+                    <TextBlock Text="Add a rule, then pick the game's .exe and the profile or preset it should use." Style="{StaticResource Body}" TextAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Rules}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="Row" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="1.2*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" Margin="0,0,16,0" ToolTip="Rule enabled"/>
+                                <DockPanel Grid.Column="1">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnIcon}" Content="&#xE8E5;" ToolTip="Browse"
+                                            Command="{Binding DataContext.BrowseExe, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding Exe, UpdateSourceTrigger=LostFocus}" Tag="game.exe"/>
+                                </DockPanel>
+                                <TextBlock Grid.Column="2" Text="&#xE72A;" Style="{StaticResource Icon}" Foreground="{StaticResource Text3}" Margin="12,0" FontSize="12"/>
+                                <ComboBox Grid.Column="3" Style="{StaticResource Combo}" DisplayMemberPath="Label" SelectedValuePath="Key"
+                                          ItemsSource="{Binding DataContext.ProfileChoices, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedValue="{Binding ProfileId}" Margin="0,0,8,0"/>
+                                <ComboBox Grid.Column="4" Style="{StaticResource Combo}" DisplayMemberPath="Label" SelectedValuePath="Key"
+                                          ItemsSource="{Binding DataContext.DisplayChoices, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedValue="{Binding DisplayKey}"/>
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" Margin="10,0,0,0">
+                                    <Border Style="{StaticResource Chip}" Background="{StaticResource SuccessSoft}" Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Style="{StaticResource ChipText}" Text="Running" Foreground="{StaticResource Success}"/></Border>
+                                    <Button Style="{StaticResource BtnIcon}" Content="&#xE74D;" ToolTip="Remove rule"
+                                            Command="{Binding DataContext.RemoveRule, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="#5534D399"/></DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Height="28" FontSize="12" Command="{Binding RefreshRunningApps}">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" FontSize="12"/><TextBlock Text="Scan running apps" Margin="6,0,0,0"/></StackPanel>
+                        </Button>
+                        <StackPanel>
+                            <TextBlock Text="Quick add from running apps" Style="{StaticResource H2}"/>
+                            <TextBlock Text="Start your game, scan, and click it to create a rule." Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding RunningApps}" Margin="0,12,0,0" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource BtnOutline}" Height="28" FontSize="12" Margin="0,0,6,6" Content="{Binding}"
+                                        Command="{Binding DataContext.AddRule, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

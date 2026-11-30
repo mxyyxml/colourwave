@@ -1,1 +1,47 @@
-# colourwave
+# Colourwave
+
+Per-display colour tuning for Windows 10 and 11, aimed at gaming. It adjusts brightness, contrast, gamma, saturation, vibrance, temperature, tint, RGB channels, shadows, highlights, levels, colour balance and tone curves. All changes are applied live to the selected monitor.
+
+**No injection.** Colourwave never touches game processes. It uses only documented, user-mode Windows paths:
+
+| What | How |
+|---|---|
+| Tone, white point, RGB, levels, balance, curves | GDI hardware gamma ramp (`SetDeviceGammaRamp`), one per display, with smooth transitions |
+| Saturation / vibrance | NVIDIA Digital Vibrance through the public NVAPI driver library (per display, works in exclusive fullscreen). On other GPUs it falls back to the Windows Magnification full-screen colour matrix |
+| Hotkeys | `RegisterHotKey` (no keyboard hooks) |
+| Game profiles | Polls process names (or the foreground process). Game processes are never opened |
+
+## Features
+- 11 pages: Dashboard, Displays (arrangement map, per-display enable, HDR/primary/active badges), Colour tuning, RGB editor, Curves (draggable master/R/G/B curves), Presets, Profiles, Game profiles, Hotkeys, Settings, About. Also a first-run tour, toasts, a tray menu and a hotkey on-screen display.
+- 33 built-in presets: Gaming (Competitive, FPS, Visibility, Low-light visibility, High contrast, Enemy visibility, Balanced). Game profiles (Rust, CS2, Fortnite, Valorant, Call of Duty, Minecraft, GTA, Apex, Tarkov, PUBG, Overwatch 2, General). Styles (Vibrant, Ultra vibrant, Natural, Cinematic, Warm, Cool, Neutral, Soft, Deep contrast, Rich colour). Comfort (Night, Reading, Movie, Greyscale).
+- Presets: preview live, apply, favourite, customise, duplicate, rename, delete, import, export.
+- Profiles: unlimited, with search, categories, favourites and recents. Each can be linked to a display, a game `.exe` or a hotkey.
+- Undo/redo, per-group and per-channel reset. Compare as Tuned, Original or Previous profile, plus hold-to-compare.
+- Safety:
+  - Original ramps (including ICC calibration) are captured to `recovery.json` and restored on exit or after a crash.
+  - Emergency reset: **Ctrl+Alt+F12**.
+  - The output can never be dimmed below a readable level.
+  - If a game resets the ramp, Colourwave detects it and re-applies the adjustment.
+  - Windows' ramp limit is handled by applying the strongest strength Windows accepts. Unlocking the full range (`GdiIcmGammaRange`) is optional and always asks you first.
+
+## Build
+Requires the .NET 8 SDK. It builds on Windows or Linux; Linux builds use `EnableWindowsTargeting`.
+
+```
+dotnet test tests/Colourwave.Core.Tests
+dotnet publish src/Colourwave -c Release -o dist      # dist/Colourwave.exe, self-contained single file
+ISCC installer/Colourwave.iss                         # optional installer (Inno Setup 6)
+```
+
+`Colourwave.exe --selftest <dir>` runs the real app against an isolated config folder. It opens every page, exercises the engine and the library, fails on any binding error, and writes screenshots. CI runs it on `windows-latest` (`.github/workflows/build.yml`), and the exe, installer and screenshots are uploaded as artifacts.
+
+## Layout
+- `src/Colourwave.Core`: pure logic, unit-tested: parameters, colour math/LUT builder, curves, presets, models, storage, undo history.
+- `src/Colourwave/Native`: Win32, DisplayConfig, Magnification and NVAPI interop.
+- `src/Colourwave/Services`: display detection, colour engine, hotkeys, game watcher, tray, Windows integration.
+- `src/Colourwave/ViewModels`, `Views`, `Controls`, `Themes`: the WPF UI. Custom controls are the curve editor, ramp preview and hotkey box.
+
+## Limits
+- With HDR on, Windows ignores gamma ramps. Saturation still works.
+- The Windows colour matrix fallback applies to all displays at once. It affects borderless and windowed games, not exclusive fullscreen.
+- AMD and Intel driver saturation APIs are not used. Those GPUs use the Windows matrix.

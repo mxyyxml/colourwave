@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Unit tests
+        run: dotnet test tests/Colourwave.Core.Tests -c Release
+
+      - name: Publish single-file exe
+        run: dotnet publish src/Colourwave -c Release -o dist
+
+      - name: Self-test (real app on Windows)
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $out = Join-Path $pwd 'selftest'
+          $p = Start-Process -FilePath 'dist\Colourwave.exe' -ArgumentList '--selftest', "`"$out`"" -Wait -PassThru
+          Get-Content (Join-Path $out 'selftest.log')
+          if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc installer\Colourwave.iss
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Colourwave-windows
+          path: |
+            dist/Colourwave.exe
+            installer/Output/*.exe
+            selftest/*.png
+            selftest/selftest.log
