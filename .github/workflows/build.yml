@@ -67,4 +67,7 @@ jobs:
           $files = @($setup.FullName, (Resolve-Path "Colourwave-$env:VERSION-portable.exe").Path)
           # The in-app updater refuses any release without this file.
           $files | ForEach-Object { "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $(Split-Path $_ -Leaf)" } | Set-Content -Encoding ascii SHA256SUMS.txt
-          gh release create $env:GITHUB_REF_NAME $files SHA256SUMS.txt --title "Colourwave $env:VERSION" --generate-notes
+          # The release may already exist if it was created on github.com (which also creates the tag): just attach the files.
+          gh release view $env:GITHUB_REF_NAME 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release upload $env:GITHUB_REF_NAME $files SHA256SUMS.txt --clobber }
+          else { gh release create $env:GITHUB_REF_NAME $files SHA256SUMS.txt --title "Colourwave $env:VERSION" --generate-notes }
